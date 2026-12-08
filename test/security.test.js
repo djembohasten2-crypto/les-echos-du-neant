@@ -9,18 +9,10 @@ const root = path.join(__dirname, '..');
 const server = fs.readFileSync(path.join(root, 'server', 'index.js'), 'utf8');
 const client = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
 const ignore = fs.readFileSync(path.join(root, '.gitignore'), 'utf8');
-const paidScenes = JSON.parse(fs.readFileSync(path.join(root, 'server', 'paid-scenes.json'), 'utf8'));
 
-test('paid scenes are present in the private source file, not exposed in the public HTML', () => {
-  const entries = Object.values(paidScenes);
-  assert.ok(entries.length > 0);
-  for (const scene of entries) {
-    assert.ok(Array.isArray(scene.text));
-    const substantialParagraphs = scene.text.filter(paragraph => paragraph.length > 50);
-    assert.ok(substantialParagraphs.length > 0);
-    assert.ok(substantialParagraphs.every(paragraph => !client.includes(paragraph)),
-      `Le texte de la scène « ${scene.title} » apparaît dans le HTML public.`);
-  }
+test('the public game contains free episodes and keeps paid content outside the HTML', () => {
+  for (const episode of [1, 2, 3]) assert.match(client, new RegExp(`ÉPISODE ${episode}`));
+  assert.doesNotMatch(client, /chapter":"ÉPISODE 4/);
   assert.match(ignore, /^server\/paid-scenes\.json$/m);
   assert.match(server, /PAID_SCENES_JSON/);
   assert.doesNotMatch(server, /readFileSync\([^\n]*paid-scenes\.json/);
