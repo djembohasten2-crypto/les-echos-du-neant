@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 const { rateLimit } = require('express-rate-limit');
 
-const required = ['DATABASE_URL', 'ADMIN_PASSWORD', 'JWT_SECRET', 'MOMO_RECEIVER_NUMBER', 'PAID_SCENES_JSON'];
+const required = ['DATABASE_URL', 'ADMIN_PASSWORD', 'JWT_SECRET', 'MOMO_RECEIVER_NUMBER'];
 for (const key of required) if (!process.env[key]) { console.error(`Variable manquante: ${key}`); process.exit(1); }
 if (process.env.ADMIN_PASSWORD.length < 12) { console.error('ADMIN_PASSWORD doit contenir au moins 12 caractères.'); process.exit(1); }
 if (process.env.JWT_SECRET.length < 32) { console.error('JWT_SECRET doit contenir au moins 32 caractères aléatoires.'); process.exit(1); }
@@ -16,15 +16,17 @@ if (process.env.JWT_SECRET.length < 32) { console.error('JWT_SECRET doit conteni
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false } });
-let scenes;
-try {
-  scenes = JSON.parse(process.env.PAID_SCENES_JSON);
-  if (!scenes || typeof scenes !== 'object' || Array.isArray(scenes) || Object.keys(scenes).length === 0) {
-    throw new Error('PAID_SCENES_JSON doit contenir un objet de scènes non vide.');
+let scenes = null;
+if (process.env.PAID_SCENES_JSON) {
+  try {
+    scenes = JSON.parse(process.env.PAID_SCENES_JSON);
+    if (!scenes || typeof scenes !== 'object' || Array.isArray(scenes) || Object.keys(scenes).length === 0) {
+      throw new Error('PAID_SCENES_JSON doit contenir un objet de scènes non vide.');
+    }
+  } catch (error) {
+    console.error(`PAID_SCENES_JSON invalide: ${error.message}`);
+    process.exit(1);
   }
-} catch (error) {
-  console.error(`PAID_SCENES_JSON invalide: ${error.message}`);
-  process.exit(1);
 }
 const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH || bcrypt.hashSync(process.env.ADMIN_PASSWORD, 12);
 app.set('trust proxy', 1);
@@ -62,7 +64,7 @@ function requireAdmin(req,res,next){
   catch { return res.status(401).json({error:'Session administrateur invalide. Reconnecte-toi.'}); }
 }
 
-app.get('/api/public-config', (_req,res) => res.json({ momoNumber: clean(process.env.MOMO_RECEIVER_NUMBER || '', 40) }));
+app.get('/api/public-config', (_req,res) => res.json({ momoNumber: clean(process.env.MOMO_RECEIVER_NUMBER || '', 40), paidContentAvailable: Boolean(scenes) }));
 app.post('/api/payments', paymentLimiter, async (req,res) => {
   const playerId=clean(req.body.playerId,50), reference=clean(req.body.reference,100), playerToken=clean(req.body.playerToken,100);
   if(!uuid(playerId)) return res.status(400).json({error:'Identifiant joueur invalide.'});
@@ -89,6 +91,7 @@ app.post('/api/payments/status', playerReadLimiter, async (req,res) => {
   return res.json({status:r.rowCount?r.rows[0].status:'none'});
 });
 app.post('/api/story', playerReadLimiter, async (req,res) => {
+  if(!scenes) return res.status(503).json({error:'La suite de l’histoire sera bientôt disponible.'});
   const playerId=clean(req.body.playerId,50), playerToken=clean(req.body.playerToken,100);
   if(!uuid(playerId)||!/^[a-f0-9]{64}$/i.test(playerToken)) return res.status(400).json({error:'Identifiants joueur invalides.'});
   const tokenHash=crypto.createHash('sha256').update(playerToken).digest('hex');

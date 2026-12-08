@@ -23,6 +23,9 @@ test('the server requires approval before returning paid scenes', () => {
   assert.match(server, /status='approved'/);
   assert.match(server, /if\(!r\.rowCount\) return res\.status\(403\)/);
   assert.match(client, /api\('\/story',\{method:'POST'/);
+  assert.match(server, /if\(!scenes\) return res\.status\(503\)/);
+  assert.match(client, /paidContentAvailable/);
+  assert.match(client, /Aucun paiement ne peut être effectué/);
 });
 
 test('player credentials are sent in POST bodies rather than URLs', () => {
@@ -38,7 +41,8 @@ test('payment references cannot be reused and pending requests are unique per pl
 });
 
 test('Render secrets are required by the server and excluded from Git', () => {
-  assert.match(server, /'DATABASE_URL', 'ADMIN_PASSWORD', 'JWT_SECRET', 'MOMO_RECEIVER_NUMBER', 'PAID_SCENES_JSON'/);
+  assert.match(server, /'DATABASE_URL', 'ADMIN_PASSWORD', 'JWT_SECRET', 'MOMO_RECEIVER_NUMBER'/);
+  assert.match(server, /process\.env\.PAID_SCENES_JSON/);
   for (const key of ['.env', '.env.*', 'server/paid-scenes.json']) assert.ok(ignore.includes(key));
 });
 

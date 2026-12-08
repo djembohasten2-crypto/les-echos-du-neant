@@ -10,7 +10,7 @@ Cette version garde les épisodes 1 à 3 gratuits et verrouille le contenu des �
 
 ## Déploiement Render
 1. Mets le contenu de ce dossier dans un nouveau dépôt GitHub (ou remplace le contenu du dépôt de ton jeu après sauvegarde de l'ancienne version).
-2. Le dépôt GitHub `les-echos-du-neant` étant public, **ne pousse jamais `server/paid-scenes.json`** : ce fichier est ignoré par `.gitignore`. Le serveur refuse maintenant de démarrer si `PAID_SCENES_JSON` est absent ou invalide; les scènes doivent être configurées dans Render.
+2. Le dépôt GitHub `les-echos-du-neant` étant public, **ne pousse jamais `server/paid-scenes.json`** : ce fichier est ignoré par `.gitignore`. Sans `PAID_SCENES_JSON`, les épisodes gratuits restent accessibles, mais l'écran bloque tout paiement et la suite ne peut pas être chargée. Configure les scènes dans Render uniquement lorsque tu es prêt à les publier.
 3. Sur Render, crée un **Blueprint** depuis ce dépôt : Render détectera `render.yaml` et proposera un service web **Free** et une base PostgreSQL **Free** (0 $ au démarrage). Vérifie que les deux ressources affichent bien le plan Free avant de cliquer sur Apply.
 4. Dans les variables d'environnement du service, définis `ADMIN_PASSWORD` avec un mot de passe long et unique, `MOMO_RECEIVER_NUMBER` avec le numéro MoMo destinataire, et `PAID_SCENES_JSON` avec le contenu intégral du fichier `server/paid-scenes.json` (garde ce fichier hors de GitHub). `JWT_SECRET` est généré par le Blueprint et `DATABASE_URL` est relié à la base.
 5. Déploie. Ouvre l'URL Render, puis `/admin` pour accéder à la validation des demandes.
