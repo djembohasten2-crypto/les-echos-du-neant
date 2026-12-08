@@ -13,7 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: node --check server/index.js
-      - run: node -e "const fs=require('fs'); const html=fs.readFileSync('public/index.html','utf8'); const script=html.match(/<script[^>]*>([\\s\\S]*?)<\\/script>/i); if(!script) process.exit(1); fs.writeFileSync('/tmp/index-inline.js',script[1]);"
+      - run: node -e "const fs=require('fs'); const html=fs.readFileSync('public/index.html','utf8'); const start=html.indexOf('<script>'); const end=html.lastIndexOf('</script>'); if(start<0||end<start) process.exit(1); fs.writeFileSync('/tmp/index-inline.js',html.slice(start+8,end));"
       - run: node --check /tmp/index-inline.js
       - run: node --test
 
