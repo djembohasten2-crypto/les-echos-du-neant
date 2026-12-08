@@ -1,0 +1,19 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --check server/index.js
+      - run: sed -n '/<script>/,/<\/script>/p' public/index.html | sed '1d;$d' > /tmp/index-inline.js
+      - run: node --check /tmp/index-inline.js
+      - run: node --test
+

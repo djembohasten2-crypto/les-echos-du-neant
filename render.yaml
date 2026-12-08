@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: les-echos-du-neant
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: DATABASE_URL
+        fromDatabase:
+          name: les-echos-db
+          property: connectionString
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MOMO_RECEIVER_NUMBER
+        sync: false
+      - key: PAID_SCENES_JSON
+        sync: false
+
+databases:
+  - name: les-echos-db
+    plan: free
+    databaseName: echos_neant
+    user: echos_admin
+
