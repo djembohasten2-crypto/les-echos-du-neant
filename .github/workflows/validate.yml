@@ -13,7 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: node --check server/index.js
-      - run: sed -n '/<script>/,/<\/script>/p' public/index.html | sed '1d;$d' > /tmp/index-inline.js
+      - run: node -e "const fs=require('fs'); const html=fs.readFileSync('public/index.html','utf8'); const script=html.match(/<script[^>]*>([\\s\\S]*?)<\\/script>/i); if(!script) process.exit(1); fs.writeFileSync('/tmp/index-inline.js',script[1]);"
       - run: node --check /tmp/index-inline.js
       - run: node --test
 
